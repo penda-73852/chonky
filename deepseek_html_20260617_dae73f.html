@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$TEST – do not buy</title>
+  <style>
+    /* Dull reset – no flair, no gradients, no joy */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      background: #d3d0c9;  /* beige‑grey, as dull as possible */
+      min-height: 100vh;
+      font-family: 'Courier New', Courier, 'Lucida Sans Typewriter', monospace;
+      overflow: hidden;     /* no scrolling, just floating $TEST */
+      position: relative;
+    }
+
+    /* The flying $TEST tokens – each one is a simple span */
+    .token {
+      position: absolute;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #6b6a66;       /* muted grey‑brown, barely visible */
+      letter-spacing: -0.02em;
+      text-shadow: none;
+      pointer-events: none; /* let clicks pass through */
+      white-space: nowrap;
+      opacity: 0.6;
+      will-change: transform, top, left;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    /* Bottom warning – fixed, flat, utterly boring */
+    .warning {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      padding: 1.2rem 1rem;
+      background: #b8b5ad;   /* dead grey */
+      color: #3d3c38;
+      font-size: 1.8rem;
+      font-weight: 400;
+      text-align: center;
+      letter-spacing: 0.1em;
+      border-top: 2px solid #9c9991;
+      box-shadow: none;
+      text-transform: none;
+      font-family: 'Courier New', Courier, monospace;
+      backdrop-filter: none;
+      z-index: 999;
+      opacity: 0.95;
+      transition: none;
+    }
+
+    /* small note to make it even more pointless */
+    .warning small {
+      display: block;
+      font-size: 1rem;
+      color: #5f5d57;
+      margin-top: 0.25rem;
+      letter-spacing: 0.05em;
+      font-weight: 300;
+    }
+
+    /* make sure the warning stays on top of flying tokens */
+    .warning {
+      pointer-events: none;  /* but we want text selectable? meh – dull */
+    }
+
+    /* extra dullness: a faint, pointless border on body */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 8px;
+      border: 1px solid #a8a49b;
+      pointer-events: none;
+      opacity: 0.2;
+      z-index: 0;
+    }
+
+    /* utterly dull responsive touch */
+    @media (max-width: 600px) {
+      .token {
+        font-size: 1.8rem;
+      }
+      .warning {
+        font-size: 1.4rem;
+        padding: 0.9rem 0.5rem;
+      }
+      .warning small {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- The warning at the bottom – as requested -->
+  <div class="warning">
+    ⚠️ do not buy, this is just a $TEST
+    <small>really. don't. it's a test. zero utility.</small>
+  </div>
+
+  <script>
+    (function() {
+      // --------------------------------------------------------------
+      //  $TEST flying around the screen – dull, random, purposeless
+      // --------------------------------------------------------------
+
+      const TOKEN_COUNT = 45;          // enough to clutter, not too many
+      const tokens = [];
+      const body = document.body;
+
+      // generate random dull positions & speeds
+      function random(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      // create all token elements
+      for (let i = 0; i < TOKEN_COUNT; i++) {
+        const el = document.createElement('span');
+        el.className = 'token';
+        // use a mix of $TEST and TEST to keep it repetitive but slightly varied
+        const variant = Math.random() > 0.3 ? '$TEST' : 'TEST';
+        el.textContent = variant;
+        // size variation – but still dull
+        const size = random(1.2, 2.8);
+        el.style.fontSize = size + 'rem';
+        // opacity between 0.25 and 0.75 – muted
+        el.style.opacity = random(0.25, 0.75);
+        // initial positions (will be updated)
+        el.style.left = random(0, 95) + '%';
+        el.style.top = random(0, 92) + '%'; // leave room for bottom warning
+        // color: greyish variants
+        const grey = Math.floor(random(80, 130));
+        el.style.color = `rgb(${grey}, ${grey-6}, ${grey-12})`;
+        // add to DOM
+        body.appendChild(el);
+
+        // store object with element + velocity + position (percentage based)
+        tokens.push({
+          el: el,
+          x: parseFloat(el.style.left),
+          y: parseFloat(el.style.top),
+          vx: random(-0.25, 0.25),
+          vy: random(-0.25, 0.25),
+          size: parseFloat(el.style.fontSize),
+          // some random phase for drifting
+          phase: random(0, Math.PI * 2)
+        });
+      }
+
+      // animation loop – dull and steady
+      function animate() {
+        // boundary: we want tokens to stay within viewport (with some padding)
+        const pad = 2; // % margin from edges
+
+        for (let t of tokens) {
+          // move
+          t.x += t.vx;
+          t.y += t.vy;
+
+          // add tiny random drift to make it feel "flying" but in a boring way
+          t.vx += (Math.random() - 0.5) * 0.008;
+          t.vy += (Math.random() - 0.5) * 0.008;
+
+          // clamp velocity to keep them from zooming off too fast
+          const maxSpeed = 0.45;
+          if (Math.abs(t.vx) > maxSpeed) t.vx = Math.sign(t.vx) * maxSpeed;
+          if (Math.abs(t.vy) > maxSpeed) t.vy = Math.sign(t.vy) * maxSpeed;
+
+          // bounce off walls (with padding) – so they stay on screen
+          if (t.x < pad) { t.x = pad; t.vx *= -0.9; }
+          if (t.x > 100 - pad) { t.x = 100 - pad; t.vx *= -0.9; }
+          if (t.y < pad) { t.y = pad; t.vy *= -0.9; }
+          if (t.y > 92 - pad) { t.y = 92 - pad; t.vy *= -0.9; } // leave room for bottom bar
+
+          // apply position
+          t.el.style.left = t.x + '%';
+          t.el.style.top = t.y + '%';
+
+          // optional: subtle rotation to make it even more nauseatingly dull
+          // but we keep it simple – just floating.
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // start the dull animation
+      animate();
+
+      // (optional) add a few extra tokens after a delay – because why not
+      setTimeout(() => {
+        // but we don't want to overdo it, just add 5 more if needed
+        // but we keep it as is.
+      }, 1000);
+
+      // handle resize: we don't need to do anything special
+      // tokens are in % so they adapt – but we keep it dull.
+
+      console.log('$TEST: do not buy. this is a test.');
+
+      // extra: make the warning text unselectable? we set user-select none globally.
+      // but we want the warning to be copyable? we keep it as is.
+    })();
+  </script>
+
+  <!-- one more layer of dull: a tiny static $TEST in corner -->
+  <div style="position:fixed; bottom: 5rem; right: 1rem; font-size: 0.8rem; color: #8a877e; opacity:0.3; pointer-events:none; z-index:1; font-family: monospace;">
+    $TEST
+  </div>
+  <div style="position:fixed; top: 1rem; left: 1rem; font-size: 0.8rem; color: #8a877e; opacity:0.25; pointer-events:none; z-index:1; font-family: monospace;">
+    $TEST
+  </div>
+</body>
+</html>
